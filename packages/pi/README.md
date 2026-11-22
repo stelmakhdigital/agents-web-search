@@ -215,6 +215,10 @@ the session already in the no-confirm state. The state is persistent:
 `~/.pi/agent/guard-state.json` (shared with pi-extensions bash-guard/
 dir-guard), survives reloads and session restarts; subagent processes always
 get a fresh, enabled gate.
+Autonomous runs: `pi --yolo` (pi-extensions `yolo`, or `PI_YOLO=1`) skips the
+gate as well, including the no-UI deny — the flag is an explicit opt-out for
+the whole process, so no dialog and no fail-closed denial. The SSRF guard and
+`browser.allowedHosts` are unaffected.
 Fine-grained relaxation: `/browser-guard:click` (pattern: `bash-guard:rm`)
 lets `browser_click`/`browser_type` run without a dialog while
 `browser_navigate`/`browser_evaluate` keep asking (footer badge `🖱 C/T OFF`);

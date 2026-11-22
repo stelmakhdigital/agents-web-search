@@ -245,6 +245,17 @@ describe('buildPiWebStack (real core + mocked Pi API)', () => {
     })
   })
 
+  it('approve: yolo (PI_YOLO=1) allows without a dialog and without a context', async () => {
+    process.env.PI_YOLO = '1'
+    try {
+      const { result } = build({ browser: { enabled: true } })
+      await expect(result.host.approve?.({ kind: 'browser_navigate', description: 'x' })).resolves.toBe(true)
+      await result.dispose()
+    } finally {
+      delete process.env.PI_YOLO
+    }
+  })
+
   it('approve: denies when the UI is not dialog-capable (json/print mode)', async () => {
     const { result, tools } = build({ browser: { enabled: true } })
     const nav = tools.find(t => t.name === 'browser_navigate')

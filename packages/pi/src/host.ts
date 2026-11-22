@@ -132,6 +132,10 @@ export function buildPiWebStack(pi: ExtensionAPI, config: PiConfig): PiWebStackR
 
     // Permission gate (4.5): confirm through the Pi UI, fail-closed.
     approve: async (request: { kind: string; description: string }) => {
+      // yolo (pi-extensions/extensions/yolo). `pi --yolo` normalizes the flag into
+      // PI_YOLO=1 in this process env at startup, so the env var is the only form
+      // visible here — and it is also what a headless launcher (Orca, CI) sets.
+      if (process.env.PI_YOLO === '1') return true
       // Explicit session-level opt-out (`/browser-guard` / `--browser-guard-off`):
       // the user has already decided — no dialog, including without a UI.
       if (guard.state.disabled) return true
