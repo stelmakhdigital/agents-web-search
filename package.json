@@ -16,7 +16,7 @@
     ]
   },
   "dependencies": {
-    "@agents-web-search/core": "file:./.vendor/agents-web-search-core-1.5.1.tgz"
+    "@agents-web-search/core": "file:./.vendor/agents-web-search-core-1.5.2.tgz"
   },
   "peerDependencies": {
     "@deepseek-ai/cordis": "*",
