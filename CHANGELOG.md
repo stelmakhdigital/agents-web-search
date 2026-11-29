@@ -4,6 +4,18 @@
 версии пакетов синхронизированы (`dsh`, `pi`; `contract` — внутренний,
 private).
 
+## [1.4.19] — 2026-11-29
+
+### Обновлено
+
+- Ядро `@agents-web-search/core` перенумеровано на 1.5.3 (venдорный tarball
+  пересобран): браузер больше не падал на вызове, следующем за `navigate`,
+  на сайтах с клиентским редиректом сразу после `load` (wildberries.ru
+  дописывает `&__rr=1`) — «Execution context was destroyed». Теперь
+  `browser_navigate` ждёт стабилизации URL после goto, `browser_evaluate`
+  делает один повтор на destroyed context, а SSRF re-check финального URL
+  накрывает и клиентские редиректы.
+
 ## [1.4.18] — 2026-11-28
 
 ### Обновлено

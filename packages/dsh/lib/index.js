@@ -354,6 +354,13 @@ var PLUGIN_NAME = "agents-web-search";
 var SEARCH_PROVIDER_ID = "multi";
 var FETCH_PROVIDER_ID = "cached-http";
 var HOST_OWNED_TOOLS = /* @__PURE__ */ new Set(["web_search", "web_fetch"]);
+function toolEnabled(name2, config) {
+  if (name2 === "web_platform_search") return config.platforms?.enabled !== false;
+  if (name2 === "web_history") return config.history?.history !== false;
+  if (name2 === "web_cache_clear") return config.history?.cacheClear !== false;
+  if (name2 === "web_search_stats") return config.history?.stats !== false;
+  return true;
+}
 var SETTINGS_NAMESPACE = "agents-web-search";
 var CREDENTIAL_ENV_DEFAULTS = {
   openai: "OPENAI_API_KEY",
@@ -387,7 +394,7 @@ function buildDshWebStack(ctx, config) {
   let currentExec;
   let stackRef;
   const host = {
-    identity: { name: "dsh", version: "1.0.2" },
+    identity: { name: "dsh", version: "1.0.3" },
     // keep in sync with package.json (UA/logs/stats)
     config: coreConfig,
     paths: {
@@ -414,6 +421,7 @@ function buildDshWebStack(ctx, config) {
       const unregisters = [];
       for (const spec of specs) {
         if (HOST_OWNED_TOOLS.has(spec.name)) continue;
+        if (!toolEnabled(spec.name, config)) continue;
         const unregister = ctx.tools.register(defineTool({
           name: spec.name,
           description: spec.description,
