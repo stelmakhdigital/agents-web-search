@@ -6,14 +6,16 @@ allowBuilds:
   esbuild: true
   protobufjs: false # dev-transitive (pi-coding-agent): postinstall is informational only
 
-# Host peer deps (@deepseek-ai/*, @earendil-works/*) are provided by the host
-# deployments and are NOT in the npm registry — never auto-install them.
+# Host peer deps @deepseek-ai/* are provided by the DSH checkout and are NOT in
+# the npm registry — never auto-install them. @earendil-works/* IS in the
+# registry (since 0.74), but pi provides it at runtime as well, so peer
+# auto-install stays off; the dev build depends on it explicitly (packages/pi).
 autoInstallPeers: false
 minimumReleaseAgeExclude:
-  - '@earendil-works/chord@0.86.0'
-  - '@earendil-works/pi-agent-core@0.86.0'
-  - '@earendil-works/pi-ai@0.86.0'
-  - '@earendil-works/pi-coding-agent@0.86.0'
-  - '@earendil-works/pi-telemetry@0.86.0'
-  - '@earendil-works/pi-tui@0.86.0'
+  - '@earendil-works/chord@1.7.0'
+  - '@earendil-works/pi-agent-core@1.7.0'
+  - '@earendil-works/pi-ai@1.7.0'
+  - '@earendil-works/pi-coding-agent@1.7.0'
+  - '@earendil-works/pi-telemetry@1.7.0'
+  - '@earendil-works/pi-tui@1.7.0'
 strictPeerDependencies: false
