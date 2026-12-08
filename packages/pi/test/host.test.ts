@@ -113,7 +113,10 @@ describe('buildPiWebStack (real core + mocked Pi API)', () => {
     registered: { flags: string[]; commands: Array<{ name: string; def: { description?: string; handler: (...args: unknown[]) => unknown } }> }
   } {
     const mock = makeMockPi(mockOverrides)
-    const result = buildPiWebStack(mock.pi, config)
+    // Цепочка без searxng: с дефолтной цепочкой ядра session_start в этих
+    // тестах шлёт реальную health-пробу и дёргает сервис-менеджер локальной
+    // машины (перезапуск реального инстанса SearXNG).
+    const result = buildPiWebStack(mock.pi, { search: { engines: ['ddg'] }, ...config })
     return { result, tools: mock.tools, handlers: mock.handlers, registered: mock.registered }
   }
 

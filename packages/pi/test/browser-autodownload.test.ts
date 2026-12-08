@@ -52,7 +52,10 @@ async function build(config: Record<string, unknown>) {
     getFlag: () => false,
     appendEntry: (type: string, data?: unknown) => { appended.push({ type, data }) },
   }
-  buildPiWebStack(pi as unknown as ExtensionAPI, config as never)
+  // Цепочка без searxng: с дефолтной цепочкой ядра session_start шлёт реальную
+  // health-пробу и дёргает сервис-менеджер локальной машины (прогоны
+  // юнит-тестов перезапускали настоящий локальный инстанс SearXNG).
+  buildPiWebStack(pi as unknown as ExtensionAPI, { ...config, search: { engines: ['ddg'] } } as never)
   const notifications: Array<{ message: string; level: string }> = []
   const ctx = {
     hasUI: true,

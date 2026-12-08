@@ -71,7 +71,9 @@ describe('session_start browser readiness (real host, real probe)', () => {
       getFlag: () => false,
       appendEntry: (type: string, data?: unknown) => { appended.push({ type, data }) },
     }
-    buildPiWebStack(pi as unknown as ExtensionAPI, config)
+    // Цепочка без searxng: с дефолтной цепочкой ядра session_start шлёт
+    // реальную health-пробу и дёргает сервис-менеджер локальной машины.
+    buildPiWebStack(pi as unknown as ExtensionAPI, { ...config, search: { engines: ['ddg'] } })
     return { handlers, appended }
   }
 

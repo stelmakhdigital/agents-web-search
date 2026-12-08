@@ -42,7 +42,11 @@ for file in "$CORE_DIR/README.md" "$CORE_DIR/README.en.md"; do
     STALE=1
   else
     # Only the install-command pins (agents-web-search.git@vX.Y.Z) are touched.
-    sed -i -E "s/(agents-web-search\\.git@)v[0-9]+\\.[0-9]+\\.[0-9]+/\\1v${VERSION}/g" "$file"
+    # Без `sed -i`: BSD sed съедает -E как аргумент -i, regex уходит в BRE и
+    # ссылка на группу ломается — на macOS режим записи не работал вообще.
+    tmp="$file.pins-tmp"
+    sed -E "s/(agents-web-search\\.git@)v[0-9]+\\.[0-9]+\\.[0-9]+/\\1v${VERSION}/g" "$file" > "$tmp"
+    mv "$tmp" "$file"
     echo "pins updated to v${VERSION}: $file"
   fi
 done
