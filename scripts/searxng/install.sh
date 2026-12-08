@@ -4,8 +4,12 @@
 #
 # Installs SearXNG from the official git repository into a Python venv,
 # generates a minimal settings.yml (JSON API enabled, limiter off,
-# loopback bind) and runs it as a service-managed instance on
-# 127.0.0.1:8080 — the core's SEARXNG_DEFAULT_ENDPOINT. Service manager is
+# loopback bind) and runs it as a service-managed instance. Host:port come
+# from settings.yml (the runner binds what SearXNG loaded, so `SEARXNG_PORT`
+# and a port edited in settings.yml both take effect after a restart) — the
+# default 127.0.0.1:8080 is the core's SEARXNG_DEFAULT_ENDPOINT. A non-default
+# port must also be set in pi's web-search.json: providers.searxng.endpoint.
+# Service manager is
 # picked by OS: systemd user unit on Linux, LaunchAgent (launchd, starts at
 # login) on macOS. Idempotent: re-running skips what is already in place and
 # never breaks an installed instance.
@@ -43,7 +47,9 @@ REPO_URL="https://github.com/searxng/searxng"
 # moves the checkout to the latest master (the pin governs fresh installs only).
 PINNED_REF="ac11e14c5edf995d4d2f066bfb885a614f52a978"
 BIND_HOST="127.0.0.1"
-BIND_PORT="8080"
+# Seeds a *new* settings.yml only; an existing one wins (and SEARXNG_PORT in
+# the environment is the same override SearXNG itself applies to server.port).
+BIND_PORT="${SEARXNG_PORT:-8080}"
 
 log() { echo "searxng-install: $*"; }
 fail() { echo "searxng-install: ERROR: $*" >&2; exit 1; }
@@ -121,6 +127,9 @@ ensure_packages() {
 ensure_settings() {
   if [ -f "$SETTINGS" ]; then
     log "settings already present: $SETTINGS (kept as is)"
+    # secret_key внутри — режим чинится и для существующего файла (файл мог
+    # появиться до этого chmod или правиться вручную: 644 читается всеми).
+    chmod 600 "$SETTINGS"
     return
   fi
   local secret
@@ -154,7 +163,27 @@ EOF
 
 # The WSGI runner: the same `application` object uwsgi would serve, hosted
 # by waitress (pure Python, no uwsgi/emperor needed for a personal instance).
-RUNNER_SNIPPET="from searx.webapp import application; import waitress; waitress.serve(application, host='$BIND_HOST', port=$BIND_PORT)"
+# The bind address is read from the loaded settings, NOT baked in here: a
+# port that was only written into the service definition would silently keep
+# settings.yml (and every status/doctor probe) pointing at the old one.
+RUNNER_SNIPPET="from searx import settings; from searx.webapp import application; import waitress; waitress.serve(application, host=settings['server']['bind_address'], port=settings['server']['port'])"
+
+# What the instance actually binds: settings.yml (server.bind_address/port),
+# falling back to the defaults above when it is not generated yet. First match
+# in the file — the generated settings.yml has exactly one of each.
+active_host() {
+  local v=''
+  [ -f "$SETTINGS" ] && v="$(grep -E '^[[:space:]]*bind_address:' "$SETTINGS" | head -1 | tr -d '"' | awk '{print $2}')"
+  echo "${v:-$BIND_HOST}"
+}
+
+active_port() {
+  local v=''
+  [ -f "$SETTINGS" ] && v="$(grep -E '^[[:space:]]*port:' "$SETTINGS" | head -1 | tr -d '"' | awk '{print $2}')"
+  echo "${v:-$BIND_PORT}"
+}
+
+endpoint_url() { echo "http://$(active_host):$(active_port)"; }
 
 ensure_unit() {
   case "$(service_backend)" in
@@ -270,8 +299,11 @@ do_install() {
   ensure_packages
   ensure_settings
   ensure_unit
-  log "done. Check: curl 'http://$BIND_HOST:$BIND_PORT/healthz' (expects: OK)"
-  log "       JSON API: curl 'http://$BIND_HOST:$BIND_PORT/search?q=test&format=json'"
+  log "done. Check: curl '$(endpoint_url)/healthz' (expects: OK)"
+  log "       JSON API: curl '$(endpoint_url)/search?q=test&format=json'"
+  if [ "$(active_port)" != "8080" ]; then
+    log "       non-default port: set providers.searxng.endpoint to $(endpoint_url) in $PI_AGENT_DIR/web-search.json"
+  fi
 }
 
 do_update() {
@@ -337,14 +369,14 @@ do_status() {
       echo "unit: no service manager available"
       ;;
   esac
-  echo -n "health (http://$BIND_HOST:$BIND_PORT/healthz): "
-  if curl -fsS -o /dev/null -m 2 "http://$BIND_HOST:$BIND_PORT/healthz" 2>/dev/null; then
+  echo -n "health ($(endpoint_url)/healthz): "
+  if curl -fsS -o /dev/null -m 2 "$(endpoint_url)/healthz" 2>/dev/null; then
     echo "OK"
   else
     echo "unreachable"
   fi
   echo -n "JSON API: "
-  if curl -fsS -o /dev/null -m 2 "http://$BIND_HOST:$BIND_PORT/search?q=ping&format=json" 2>/dev/null; then
+  if curl -fsS -o /dev/null -m 2 "$(endpoint_url)/search?q=ping&format=json" 2>/dev/null; then
     echo "OK"
   else
     echo "unreachable"
@@ -400,8 +432,8 @@ do_doctor() {
       ;;
   esac
   check "engine importable (venv)" "$VENV/bin/python" -c 'import searx, waitress'
-  check 'health endpoint' curl -fsS -o /dev/null -m 3 "http://$BIND_HOST:$BIND_PORT/healthz"
-  check 'JSON API responds' curl -fsS -o /dev/null -m 5 "http://$BIND_HOST:$BIND_PORT/search?q=ping&format=json"
+  check 'health endpoint' curl -fsS -o /dev/null -m 3 "$(endpoint_url)/healthz"
+  check 'JSON API responds' curl -fsS -o /dev/null -m 5 "$(endpoint_url)/search?q=ping&format=json"
   if grep -q 'format=json\|- json' "$SETTINGS" 2>/dev/null; then
     echo 'PASS  settings.yml has the JSON format enabled'
   elif [ -f "$SETTINGS" ]; then

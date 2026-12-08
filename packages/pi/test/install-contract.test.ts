@@ -26,8 +26,11 @@ describe('install.sh ↔ searxng-health.ts constants', () => {
   it('unit file path is XDG-aware like searxngUnitFile()', () => {
     expect(script).toContain(`UNIT_FILE="\${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$UNIT_NAME"`)
   })
-  it('binds the loopback endpoint the core defaults to', () => {
+  it('defaults to the loopback endpoint the core defaults to', () => {
     expect(script).toContain('BIND_HOST="127.0.0.1"')
-    expect(script).toContain('BIND_PORT="8080"')
+    expect(script).toContain('BIND_PORT="${SEARXNG_PORT:-8080}"')
+  })
+  it('binds what settings.yml says, so the service definition cannot pin a stale port', () => {
+    expect(script).toContain("waitress.serve(application, host=settings['server']['bind_address'], port=settings['server']['port'])")
   })
 })

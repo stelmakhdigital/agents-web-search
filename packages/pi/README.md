@@ -148,7 +148,9 @@ host is cut by a ~3 s connect guard, then the engine cools down).
 
 One-command install (native, no docker: Python venv + the OS service manager
 — systemd **user** unit on Linux, LaunchAgent on macOS; bind
-`127.0.0.1:8080` = the core's `SEARXNG_DEFAULT_ENDPOINT`):
+`127.0.0.1:8080` = the core's `SEARXNG_DEFAULT_ENDPOINT`; the address comes
+from `settings.yml`, to move it: `SEARXNG_PORT=8719 ./install.sh` plus
+`providers.searxng.endpoint` in `web-search.json`):
 
 ```bash
 git clone https://github.com/stelmakhdigital/agents-web-search.git \

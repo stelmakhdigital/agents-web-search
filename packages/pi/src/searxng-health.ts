@@ -126,35 +126,52 @@ function spawnOk(cmd: string, args: string[], timeoutMs = 8_000): Promise<boolea
 
 /**
  * Start/restart the macOS LaunchAgent: `bootstrap` registers the plist if
- * not loaded yet (its RunAtLoad starts the instance), then `kickstart -k`
- * (re)starts the job. A fresh `bootout` unloads asynchronously, so the pair
- * is retried a few times ("Bootstrap failed: 5" race). Idempotent either
- * way; the health poll in the caller decides.
+ * not loaded yet (its RunAtLoad starts the instance), then `kickstart`
+ * starts a loaded-but-stopped job. A fresh `bootout` unloads asynchronously,
+ * so the pair is retried a few times ("Bootstrap failed: 5" race). Plain
+ * `kickstart` leaves a running job alone; `-k` (SIGTERM) is only sent by the
+ * escalation pass — see `startLocalSearxng`. Idempotent either way; the
+ * health poll in the caller decides.
  */
-async function launchdStart(): Promise<boolean> {
+async function launchdStart(force: boolean): Promise<boolean> {
   const uid = process.getuid?.() ?? 501
   const target = `gui/${uid}/${SEARXNG_LAUNCHD_LABEL}`
   for (let attempt = 0; attempt < 3; attempt++) {
     // bootstrap loads the job (RunAtLoad then starts it); a not-yet-drained
     // bootout or an already-loaded job makes it fail — kickstart then covers
-    // the loaded-and-running case.
+    // the loaded-and-stopped case.
     const booted = await spawnOk('launchctl', ['bootstrap', `gui/${uid}`, searxngLaunchAgentFile()])
-    const kicked = await spawnOk('launchctl', ['kickstart', '-k', target])
+    const kicked = await spawnOk('launchctl', force ? ['kickstart', '-k', target] : ['kickstart', target])
     if (booted || kicked) return true
     await new Promise((resolve) => setTimeout(resolve, 300))
   }
   return false
 }
 
+/** Poll `/healthz` until it answers or the budget is spent. */
+async function waitHealthy(endpoint: string, budgetMs: number): Promise<boolean> {
+  const deadline = Date.now() + budgetMs
+  for (;;) {
+    if (await searxngAlive(endpoint)) return true
+    if (Date.now() >= deadline) return false
+    await new Promise((resolve) => setTimeout(resolve, 500))
+  }
+}
+
 /**
  * Autostart a dead local instance through the service definition installed
  * by `scripts/searxng/install.sh`: `systemctl --user start searxng.service`
- * on Linux, `launchctl bootstrap + kickstart -k` on macOS (both idempotent),
- * then poll `/healthz` while waitress boots. Silent by design: every failure
- * path returns false and the caller falls back to the plain warning.
+ * on Linux, `launchctl bootstrap + kickstart` on macOS (both idempotent and
+ * non-destructive), then poll `/healthz` while waitress boots. Only when a
+ * whole boot budget passes in silence is the service forced (`restart` /
+ * `kickstart -k`) — the one case where the instance gets a SIGTERM: a forced
+ * restart of an instance that is merely booting (measured ~25-30 s) or busy
+ * would kill it, and every later probe would kill the next boot, so the
+ * instance never becomes reachable. Silent by design: every failure path
+ * returns false and the caller falls back to the plain warning.
  * Never throws.
  * @param endpoint - the endpoint to wait on (loopback expected).
- * @param bootWaitMs - how long to poll health after a successful start.
+ * @param bootWaitMs - boot budget per start attempt.
  * @returns `'up'` when the instance answers `/healthz` after the attempt,
  * `'skipped'` when autostart does not apply here (service never installed),
  * `'failed'` when a start was attempted and did not bring the instance up.
@@ -169,14 +186,11 @@ export async function startLocalSearxng(
   platform: NodeJS.Platform = process.platform,
 ): Promise<SearxngStartOutcome> {
   if (!existsSync(searxngServiceFile(platform))) return 'skipped' // never installed / no service manager
-  const started = platform === 'darwin'
-    ? await launchdStart()
-    : await spawnOk('systemctl', ['--user', 'start', SEARXNG_UNIT_NAME])
-  if (!started) return 'failed'
-  const deadline = Date.now() + bootWaitMs
-  for (;;) {
-    if (await searxngAlive(endpoint)) return 'up'
-    if (Date.now() >= deadline) return 'failed'
-    await new Promise((resolve) => setTimeout(resolve, 500))
-  }
+  const start = async (force: boolean): Promise<boolean> => platform === 'darwin'
+    ? await launchdStart(force)
+    : await spawnOk('systemctl', ['--user', force ? 'restart' : 'start', SEARXNG_UNIT_NAME])
+  if (!(await start(false))) return 'failed'
+  if (await waitHealthy(endpoint, bootWaitMs)) return 'up'
+  if (!(await start(true))) return 'failed'
+  return (await waitHealthy(endpoint, bootWaitMs)) ? 'up' : 'failed'
 }

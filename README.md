@@ -101,7 +101,9 @@ playwright установленного адаптера) или `npx playwright
 
 Установка одной командой (нативно, без docker: Python venv + сервис-менеджер
 ОС — systemd **user** unit на Linux, LaunchAgent на macOS; bind
-`127.0.0.1:8080` — `SEARXNG_DEFAULT_ENDPOINT` ядра):
+`127.0.0.1:8080` — `SEARXNG_DEFAULT_ENDPOINT` ядра; адрес берётся из
+`settings.yml`, перенос на другой порт: `SEARXNG_PORT=8719 ./install.sh` плюс
+`providers.searxng.endpoint` в `web-search.json`):
 
 ```sh
 git clone https://github.com/stelmakhdigital/agents-web-search.git \

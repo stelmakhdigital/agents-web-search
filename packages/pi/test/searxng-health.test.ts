@@ -127,6 +127,14 @@ describe('startLocalSearxng (systemd autostart)', () => {
     globalThis.fetch = vi.fn(async () => { throw new Error('still down') }) as never
     await expect(startLocalSearxng('http://localhost:8080', 300)).resolves.toBe('failed')
   })
+
+  it('the forced pass after a spent boot budget is `systemctl restart`', async () => {
+    await installFakeUnit()
+    spawnOnce(0)
+    globalThis.fetch = vi.fn(async () => { throw new Error('still booting') }) as never
+    await expect(startLocalSearxng('http://localhost:8080', 200)).resolves.toBe('failed')
+    expect(mockSpawn.mock.calls.map((call) => call[1]?.[1])).toEqual(['start', 'restart'])
+  })
 })
 
 describe('startLocalSearxng (macOS launchd autostart)', () => {
@@ -194,6 +202,18 @@ describe('startLocalSearxng (macOS launchd autostart)', () => {
     globalThis.fetch = vi.fn(async () => new Response('OK', { status: 200 })) as never
     await expect(startLocalSearxng('http://localhost:8080', 300, 'darwin')).resolves.toBe('failed')
     expect(mockSpawn).toHaveBeenCalledTimes(6) // 3 retries x (bootstrap + kickstart)
+  })
+
+  it('a running/booting instance is never SIGTERMed first: plain kickstart, then -k', async () => {
+    await mkdir(join(home, 'Library', 'LaunchAgents'), { recursive: true })
+    await writeFile(searxngServiceFile('darwin'), '<plist/>')
+    spawnOnce(0)
+    globalThis.fetch = vi.fn(async () => { throw new Error('still booting') }) as never
+    await expect(startLocalSearxng('http://localhost:8080', 200, 'darwin')).resolves.toBe('failed')
+    const forced = mockSpawn.mock.calls
+      .filter((call) => call[1]?.[0] === 'kickstart')
+      .map((call) => (call[1] as string[]).includes('-k'))
+    expect(forced).toEqual([false, true]) // non-destructive start, escalation only after the budget
   })
 })
 
