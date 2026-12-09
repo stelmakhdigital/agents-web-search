@@ -9,14 +9,14 @@ importers:
   .:
     dependencies:
       '@agents-web-search/core':
-        specifier: file:./.vendor/agents-web-search-core-1.5.4.tgz
-        version: file:.vendor/agents-web-search-core-1.5.4.tgz
+        specifier: file:./.vendor/agents-web-search-core-1.5.5.tgz
+        version: file:.vendor/agents-web-search-core-1.5.5.tgz
 
   packages/contract:
     dependencies:
       '@agents-web-search/core':
-        specifier: file:../../.vendor/agents-web-search-core-1.5.4.tgz
-        version: file:.vendor/agents-web-search-core-1.5.4.tgz
+        specifier: file:../../.vendor/agents-web-search-core-1.5.5.tgz
+        version: file:.vendor/agents-web-search-core-1.5.5.tgz
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -31,8 +31,8 @@ importers:
   packages/dsh:
     dependencies:
       '@agents-web-search/core':
-        specifier: file:../../.vendor/agents-web-search-core-1.5.4.tgz
-        version: file:.vendor/agents-web-search-core-1.5.4.tgz
+        specifier: file:../../.vendor/agents-web-search-core-1.5.5.tgz
+        version: file:.vendor/agents-web-search-core-1.5.5.tgz
     devDependencies:
       '@agents-web-search/contract':
         specifier: file:../contract
@@ -53,8 +53,8 @@ importers:
   packages/pi:
     dependencies:
       '@agents-web-search/core':
-        specifier: file:../../.vendor/agents-web-search-core-1.5.4.tgz
-        version: file:.vendor/agents-web-search-core-1.5.4.tgz
+        specifier: file:../../.vendor/agents-web-search-core-1.5.5.tgz
+        version: file:.vendor/agents-web-search-core-1.5.5.tgz
       typebox:
         specifier: ^1.4.7
         version: 1.4.7
@@ -77,9 +77,9 @@ importers:
 
 packages:
 
-  '@agents-web-search/core@file:.vendor/agents-web-search-core-1.5.4.tgz':
-    resolution: {integrity: sha512-7j/ECYz5JAEf/+B/gMzfd0EEg/4Vm/tt+UsBIiBrjXydVDJ3d07Of48oARfiAD4D5GgTvEB6BkLewXLwsDPQJw==, tarball: file:.vendor/agents-web-search-core-1.5.4.tgz}
-    version: 1.5.4
+  '@agents-web-search/core@file:.vendor/agents-web-search-core-1.5.5.tgz':
+    resolution: {integrity: sha512-VI7dT4qaFNJZZaK7IdR1FGgNLpITqnNfPtTkZo5cKlzQGThYFMoUoo/peigk4Ap7NndZAb9JTDrP2if/tKdsoA==, tarball: file:.vendor/agents-web-search-core-1.5.5.tgz}
+    version: 1.5.5
     engines: {node: '>=22'}
 
   '@anthropic-ai/sdk@0.129.0':
@@ -1270,7 +1270,7 @@ packages:
 
 snapshots:
 
-  '@agents-web-search/core@file:.vendor/agents-web-search-core-1.5.4.tgz':
+  '@agents-web-search/core@file:.vendor/agents-web-search-core-1.5.5.tgz':
     dependencies:
       cheerio: 1.2.0
       unpdf: 1.8.1
