@@ -4,31 +4,31 @@
 версии пакетов синхронизированы (`dsh`, `pi`; `contract` — внутренний,
 private).
 
-## [Unreleased]
+## [1.4.20] — 2026-12-08
+
+### Обновлено
+
+- Ядро `@agents-web-search/core` перенумеровано на 1.5.4 (venдорный tarball
+  пересобран): результаты SERP больше не отдают ссылки с потерянным authority
+  — DuckDuckGo в дикой природе отдаёт обёртку `http:///go/v1/<token>`, а
+  WHATWG-парсер её не отклоняет, а «чинит», приняв следующий сегмент пути за
+  хост (`http://go/v1/…`), и мусор доезжал до модели.
 
 ### Исправлено
 
-- `scripts/searxng/install.sh`: адрес инстанса больше не дублируется в юните —
-  runner биндится из `settings.yml`, `status`/`doctor` берут адрес оттуда же,
-  перенос порта — `SEARXNG_PORT=… ./install.sh` (плюс
-  `providers.searxng.endpoint` в `web-search.json`).
-- Автозапуск SearXNG не шлёт SIGTERM живому инстансу: сначала неконтрольный
-  старт и полный бюджет загрузки, форс (`restart` / `kickstart -k`) — только
-  если бюджет истёк в тишине. Раньше проверка за 800 мс убивала грузящийся
-  (~25-30 с) инстанс, и SearXNG не доходил до ответа.
-- `scripts/update-core-readme-pins.sh`: режим записи работал только на GNU sed
-  (BSD sed съедал `-E` как аргумент `-i`) — из-за этого пины версии адаптера в
-  README ядра не обновлялись на macOS, и CI шаг «Check core README pins»
-  красный с релиза 1.4.19.
-- Юнит-тесты `host` / `browser-readiness-hook` / `browser-autodownload` больше
-  не трогают настоящую машину: `session_start` строил стек с дефолтной
-  цепочкой (searxng) и через автозапуск перезапускал локальный сервис.
-- Конфиг `vitest` глушит `PI_YOLO` из оболочки: с `pi --yolo` проверки
-  fail-closed в `approve` молча проверяли «разрешено».
-- `searxng-autostart.live.test.ts`: эндпоинт берётся из `web-search.json`, а не
-  захардкожен как `http://localhost:8080`.
-- `ensure_settings` возвращает `settings.yml` режим 600 (там `secret_key`;
-  644 читается всеми).
+- SearXNG: адрес инстанса больше не дублируется в юните/plist — раннер
+  биндится из `settings.yml`, `status`/`doctor` берут адрес оттуда же, перенос
+  порта — `SEARXNG_PORT=… install.sh` плюс `providers.searxng.endpoint` в
+  `web-search.json`.
+- Автозапуск SearXNG не шлёт SIGTERM живому инстансу: форс
+  (`restart`/`kickstart -k`) только когда бюджет загрузки истёк в тишине.
+- `scripts/update-core-readme-pins.sh` работает и на BSD sed (на macOS режим
+  записи молча падал — из-за этого пины версии адаптера в README ядра отстали
+  и `ci` адаптеров был красным с релиза 1.4.19).
+- Юнит-тесты pi-адаптера больше не трогают живую машину: `session_start`
+  строил стек с дефолтной цепочкой и через автозапуск перезапускал локальный
+  SearXNG; конфиг `vitest` глушит `PI_YOLO` из оболочки (с `pi --yolo`
+  проверки fail-closed молча проверяли «разрешено»).
 
 ## [1.4.19] — 2026-11-29
 
