@@ -172,6 +172,54 @@ server:
 
 valkey:
   url: false
+
+# Внутренние таймауты: висящий движок (капча, гео-блок) не должен съедать
+# коннект-гард плагина (3 с): без этого первый же мёртвый движок превращает
+# запрос в ожидание.
+outgoing:
+  request_timeout: 2.0
+  max_retries: 0
+
+# Состав движков — отправная точка, проверена 2026-12-20 с residential IP
+# (AS12668, RU). На другой сети какие-то выключенные движки оживут, а
+# включённые окажутся content-decoy — набор зависит от IP, это не догма.
+# Выключены те, что давали капчу или мусор-приманку (хуже, чем тишина).
+# Категории: запрос плагина без явной категории видит только general
+# (webadapter.get_selected_categories), поэтому живые — в general.
+engines:
+  - name: bing            # гео-блок
+    disabled: true
+  - name: google cse
+    disabled: true
+  - name: wikidata
+    disabled: true
+  - name: mojeek
+    disabled: true
+  - name: startpage
+    disabled: true
+  - name: brave
+    disabled: true
+  - name: marginalia
+    disabled: true
+  - name: arch linux wiki
+    disabled: true
+  # Патченный ddg (POST→GET) — см. patches/ddg_get.py, накатывается этим
+  # установщиком после каждого checkout.
+  - name: duckduckgo
+    disabled: false
+    categories: [general]
+  - name: github
+    disabled: false
+    categories: [general]
+  - name: stackoverflow
+    disabled: false
+    categories: [general]
+  - name: askubuntu
+    disabled: false
+    categories: [general]
+  - name: mdn
+    disabled: false
+    categories: [general]
 EOF
   # secret_key внутри — читаем только владельцем.
   chmod 600 "$SETTINGS"
