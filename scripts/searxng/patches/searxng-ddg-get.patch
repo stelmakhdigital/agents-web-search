@@ -1,0 +1,68 @@
+diff --git a/searx/engines/duckduckgo.py b/searx/engines/duckduckgo.py
+index 91a8150..2a5976f 100644
+--- a/searx/engines/duckduckgo.py
++++ b/searx/engines/duckduckgo.py
+@@ -170,6 +170,7 @@ Terms / phrases that you keep coming across:
+ import json
+ import re
+ import typing as t
++from urllib.parse import urlencode, parse_qsl, urlsplit
+ 
+ import babel
+ 
+@@ -451,6 +452,22 @@ def request(query: str, params: "OnlineParams") -> None:
+     params["headers"]["Content-Type"] = "application/x-www-form-urlencoded"
+     params["headers"]["Referer"] = ddg_url
+ 
++    # PATCH local: POST-эндпоинт ddg под капчей почти на всех IP; GET на
++    # html.duckduckgo.com/html/ с теми же параметрами работает (проверено 2026-07-29).
++    # data оставляем — response() читает params["data"]["q"]; процессор на GET body не шлёт.
++    # shortcut: страницы 2+ зависят от vqd и на GET могут деградировать; патч
++    # сотрётся при обновлении searxng (git pull в src/ перепроверить git diff).
++    params["url"] = ddg_url + "?" + urlencode(dict(data))
++    params["method"] = "GET"
++    params["headers"].pop("Content-Type", None)
++    # PATCH local: GET-навигация на /html/ не должна нести POST-специфику.
++    # self-Referer (/html/ -> /html/) и Sec-Fetch-Site: same-origin — бот-сигналы
++    # для top-level GET; их корректно задаёт профиль impersonate=chrome.
++    # User-Agent НЕ трогаем: set_vqd()/get_vqd() (строки 233+) ключуют кэш по нему.
++    params["headers"].pop("Referer", None)
++    for h in ("Sec-Fetch-Dest", "Sec-Fetch-Mode", "Sec-Fetch-Site", "Sec-Fetch-User"):
++        params["headers"].pop(h, None)
++
+     logger.debug("param headers: %s", params["headers"])
+     logger.debug("param data: %s", params["data"])
+     logger.debug("param cookies: %s", params["cookies"])
+@@ -463,6 +480,14 @@ def is_ddg_captcha(dom: ElementType):
+     return bool(eval_xpath(dom, "//form[@id='challenge-form']"))
+ 
+ 
++def _uddg(href: str) -> str:
++    """PATCH local: снять обёртку редиректа ddg /l/?uddg=<urlencoded> -> прямой URL."""
++    if "uddg=" not in href:
++        return href
++    full = href if href.startswith("http") else "https:" + href.lstrip("/")
++    return dict(parse_qsl(urlsplit(full).query)).get("uddg") or href
++
++
+ def response(resp: "SXNG_Response") -> EngineResults:
+     res = EngineResults()
+ 
+@@ -497,7 +522,7 @@ def response(resp: "SXNG_Response") -> EngineResults:
+         res.add(
+             res.types.MainResult(
+                 title=extract_text(_title) or "",
+-                url=eval_xpath(div_result, ".//h2/a/@href")[0],
++                url=_uddg(eval_xpath(div_result, ".//h2/a/@href")[0]),
+                 content=extract_text(_content) or "",
+             )
+         )
+@@ -514,7 +539,7 @@ def response(resp: "SXNG_Response") -> EngineResults:
+             res.add(
+                 res.types.Answer(
+                     answer=zero_click,
+-                    url=zero_click_url,
++                    url=_uddg(zero_click_url),
+                 )
+             )
+     return res

@@ -27,6 +27,7 @@
 set -euo pipefail
 
 MODE="${1:-install}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # The instance lives under the pi agent dir (honors $PI_CODING_AGENT_DIR).
 PI_AGENT_DIR="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
@@ -122,6 +123,21 @@ ensure_packages() {
   "$VENV/bin/pip" install -r "$SRC/requirements.txt" --quiet
   "$VENV/bin/pip" install -e "$SRC" --no-build-isolation --quiet
   "$VENV/bin/pip" install waitress --quiet
+}
+
+# Локальные патчи движков searxng. Апгрейд src — `git checkout --detach`, он
+# вычищает рабочие деревья, поэтому патчи применяются here идмпотентно после
+# каждой установки/обновления. Смотри patches/ddg_get.py (почему: ddg POST
+# отдаёт капчу почти на любом не-резидентском IP).
+apply_engine_patches() {
+  local pfile="$SCRIPT_DIR/patches/ddg_get.py"
+  [ -f "$pfile" ] || return 0
+  local out
+  if out="$("$VENV/bin/python" "$pfile" "$SRC" 2>&1)"; then
+    log "$out"
+  else
+    log "WARN: движковый патч не лёг (апстрим уплыл?) — $out; портировать вручную, см. patches/"
+  fi
 }
 
 ensure_settings() {
@@ -297,6 +313,7 @@ do_install() {
   ensure_venv
   ensure_source
   ensure_packages
+  apply_engine_patches
   ensure_settings
   ensure_unit
   log "done. Check: curl '$(endpoint_url)/healthz' (expects: OK)"
@@ -323,6 +340,7 @@ do_update() {
     git -C "$SRC" checkout --quiet --detach FETCH_HEAD
     ensure_packages
   fi
+  apply_engine_patches
   service_restart
 }
 
