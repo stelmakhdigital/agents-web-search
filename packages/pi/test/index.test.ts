@@ -64,9 +64,10 @@ describe('Pi extension entry (mocked ExtensionAPI)', () => {
     expect(pi.on).toHaveBeenCalledWith('session_shutdown', expect.any(Function))
     const shutdown = handlers.get('session_shutdown')
     expect(shutdown).toHaveLength(1)
-    // invoking it must not throw (idempotent dispose; may return a Promise)
+    // Pi awaits the handler result, so cleanup must propagate its promise.
     const result = shutdown?.[0]?.({})
-    await Promise.resolve(result).catch(() => {})
+    expect(result).toBeInstanceOf(Promise)
+    await result
   })
 
   it('honors config file switches (platforms off, browser on)', async () => {

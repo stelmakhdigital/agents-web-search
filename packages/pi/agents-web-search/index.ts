@@ -44,9 +44,10 @@ export default function extension(pi: ExtensionAPI): void {
   const { dispose, disposeTools } = buildPiWebStack(pi, config)
 
   // Long-lived resource cleanup (idempotent; covers session end and /reload):
-  // close the store and any browser sessions.
+  // close the store and any browser sessions. Pi awaits the handler result,
+  // so propagate the cleanup promise.
   pi.on('session_shutdown', () => {
     disposeTools()
-    void dispose()
+    return dispose()
   })
 }

@@ -46,7 +46,7 @@ export interface PiWebStackResult {
   /** Unregister the adapter's tools (no-op in Pi v0.1 — see module docs). */
   disposeTools(): void
   /** Close the stack (store, browser sessions). Idempotent. */
-  dispose(): void
+  dispose(): Promise<void>
 }
 
 /**
@@ -285,6 +285,6 @@ export function buildPiWebStack(pi: ExtensionAPI, config: PiConfig): PiWebStackR
     stack,
     host,
     disposeTools: disposeRegistered,
-    dispose: () => void stack.dispose(),
+    dispose: () => stack.dispose(),
   }
 }
